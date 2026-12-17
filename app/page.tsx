@@ -1,69 +1,118 @@
-import Image from "next/image";
+/*
+Liste de tous les annonces, triée du plus récent au plus ancien.
+Afficher : titre, auteur, date d'ajout et extrait du résumé.
+Ajouter un lien vers la fiche du annonce et le formulaire d'ajout.
+*/
 
-export default function Home() {
+// Connexion à PostgreSQL
+import { db } from '@/db'
+
+// Table dans laquelle on récupère les données
+import { listingsTable } from '@/db/schema'
+
+// desc = ordre décroissant
+import { desc } from 'drizzle-orm'
+
+// Navigation entre les pages
+import Link from 'next/link'
+import listingMeta from '@/components/listingMeta'
+
+// Force la lecture des données côté serveur à chaque requête
+export const dynamic = 'force-dynamic'
+
+export default async function Home() {
+
+  // ==========================================
+  // 1. RÉCUPÉRATION DES DONNÉES
+  // ==========================================
+
+  // Récupérer tous les annonces du plus récent au plus ancien
+  const listings = await db
+    .select()
+    .from(listingsTable)
+    .orderBy(desc(listingsTable.createdAt))
+
+  /*
+  AUTRES POSSIBILITÉS POUR L'EXAMEN
+
+  Toutes les données sans tri :
+  await db.select().from(listingsTable)
+
+  Trier par ordre alphabétique :
+  .orderBy(asc(listingsTable.title))
+  Ajouter asc aux imports Drizzle.
+
+  Trier du plus ancien au plus récent :
+  .orderBy(asc(listingsTable.createdAt))
+
+  Limiter à 10 résultats :
+  .limit(10)
+
+  Filtrer selon une valeur exacte :
+  .where(eq(listingsTable.description, 'Victor Hugo'))
+  Ajouter eq aux imports Drizzle.
+
+  Récupérer un annonce par son identifiant :
+  .where(eq(listingsTable.id, 1))
+  */
+
+  // ==========================================
+  // 2. AFFICHAGE DE LA PAGE
+  // ==========================================
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="p-8">
+
+      {/* Titre principal de la page */}
+      <h1 className="text-3xl font-bold">
+        Les annonces
+      </h1>
+
+      {/* Lien vers le formulaire d'ajout */}
+      <Link
+        href="/listings/new"
+        className="text-blue-600 underline"
+      >
+        Ajouter une annonce
+      </Link>
+
+      {/* Message si la liste est vide */}
+      {listings.length === 0 && (
+        <p>Aucunes annonces enregistrées.</p>
+      )}
+
+      {/* Liste des annonces */}
+      <ul className="mt-4 space-y-4">
+
+        {/* map répète le HTML pour chaque annonce */}
+        {listings.map((listing) => (
+
+          // key identifie chaque élément de la liste
+          <li
+            key={listing.id}
+            className="rounded border p-4"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+
+            {/* Lien dynamique vers la fiche du annonce */}
+            {/* Exemple : /listings/3 si id = 3 */}
+            <Link
+              href={`/listings/${listing.id}`}
+              className="text-xl font-bold"
+            >
+              {listing.title}
+            </Link>
+
+            <listingMeta
+              description={listing.description}
+              createdAt={listing.createdAt}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+
+            {/* Garder uniquement les 100 premiers caractères */}
+            <p>{listing.price.slice(0, 100)}</p>
+
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
 }

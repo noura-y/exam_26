@@ -1,7 +1,9 @@
-import { boolean, pgTable, text, uuid } from 'drizzle-orm/pg-core'
+import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
 
-export const tasksTable = pgTable('tasks', {
-  id: uuid().defaultRandom().primaryKey(),
+export const listingsTable = pgTable('listings', {
+  id: serial().primaryKey(),
   title: text().notNull(),
-  done: boolean().default(false).notNull(),
+  description: text().notNull(),
+  price: text().notNull(),
+  createdAt: timestamp().defaultNow().notNull(),
 })
